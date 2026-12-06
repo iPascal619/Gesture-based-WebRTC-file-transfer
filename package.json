@@ -1,0 +1,19 @@
+{
+  "name": "toss",
+  "version": "1.0.0",
+  "description": "Throw photos from your phone to your laptop with a swipe or a flick. Peer-to-peer over WebRTC.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "selfsigned": "^5.5.0",
+    "ws": "^8.23.1"
+  }
+}
