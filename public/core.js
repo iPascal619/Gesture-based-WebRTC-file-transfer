@@ -39,6 +39,8 @@ export class Session extends EventTarget {
     this.qr = '';
     this.joinBase = '';
     this.iceServers = [{ urls: 'stun:stun.l.google.com:19302' }];
+    // ?relay=1 sends everything through TURN, to check that the relay works.
+    this.relayOnly = new URLSearchParams(location.search).get('relay') === '1';
     this.online = false;
 
     /** @type {Map<string, Peer>} */
@@ -198,6 +200,10 @@ export class Session extends EventTarget {
     this.emit('outgoing');
   }
 
+  rtcConfig() {
+    return { iceServers: this.iceServers, iceTransportPolicy: this.relayOnly ? 'relay' : 'all' };
+  }
+
   connectedPeers() {
     return [...this.peers.values()].filter((p) => p.isOpen());
   }
@@ -217,7 +223,7 @@ export class Session extends EventTarget {
 
   connect(p, attempt = 0) {
     this.closeLink(p);
-    const pc = new RTCPeerConnection({ iceServers: this.iceServers });
+    const pc = new RTCPeerConnection(this.rtcConfig());
     const link = { pc, dc: null, state: 'connecting', chain: Promise.resolve(), attempt };
     p.link = link;
     this.wirePc(p, link);
@@ -236,7 +242,7 @@ export class Session extends EventTarget {
     const p = this.peers.get(from) || this.upsertPeer({ id: from });
     if (data.sdp?.type === 'offer') {
       this.closeLink(p);
-      const pc = new RTCPeerConnection({ iceServers: this.iceServers });
+      const pc = new RTCPeerConnection(this.rtcConfig());
       p.link = { pc, dc: null, state: 'connecting', chain: Promise.resolve(), attempt: 0 };
       this.wirePc(p, p.link);
       this.emit('peers');

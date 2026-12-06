@@ -59,10 +59,28 @@ and Cloud Run, or you can set `HOSTED=1`. In hosted mode:
 - QR codes and links use the site's own address
 - only `PORT` is used
 
+Free hosting plans may put the server to sleep when idle, so the first visit after a while takes
+longer to load.
+
+### Sending between different networks (TURN)
+
 Devices on the same Wi‑Fi usually connect directly. Devices on different networks, such as a phone
-on mobile data, often need a TURN server to relay the connection. Add one to `ICE_SERVERS`; managed
-TURN services such as Metered or Twilio provide the JSON. Free hosting plans may also put the server
-to sleep when idle, so the first visit after a while takes longer to load.
+on mobile data and a laptop at home, often can't. A TURN server relays the connection for them.
+Files stay end-to-end encrypted, so the relay can't read them.
+
+**Cloudflare** (1,000 GB a month free at the time of writing):
+
+1. In the Cloudflare dashboard, go to **Realtime → TURN Server** and create a key.
+2. Copy the key's ID and its API token. The token is only shown once.
+3. Set `CF_TURN_KEY_ID` and `CF_TURN_KEY_TOKEN` on the server. It fetches credentials that last
+   24 hours and refreshes them every 12 hours. The token never leaves the server.
+
+**Any other provider:** paste its settings into `ICE_SERVERS`. Strict JSON works, and so does the
+JavaScript snippet that providers show (`iceServers: [{ urls: "turn:…", username: "…", credential: "…" }]`).
+
+The server's log says which ICE servers it's using. To check that TURN works, open the page with
+`?relay=1` on one device, for example `https://your-app.up.railway.app/?relay=1`. Every connection
+then goes through the relay, so if files still arrive, TURN is working.
 
 ## Layouts
 
@@ -120,7 +138,8 @@ secure.
 | `HOST_IP`      | auto-detected                         | LAN address to put in the QR code                    |
 | `PUBLIC_URL`   | none                                  | Public HTTPS origin (e.g. a tunnel) for the QR code  |
 | `HOSTED`       | auto-detected                         | Set to `1` to run behind a host's HTTPS proxy        |
-| `ICE_SERVERS`  | `[{"urls":"stun:stun.l.google.com:19302"}]` | JSON list of STUN/TURN servers                 |
+| `ICE_SERVERS`  | `[{"urls":"stun:stun.l.google.com:19302"}]` | STUN/TURN servers (JSON or a provider's snippet) |
+| `CF_TURN_KEY_ID`, `CF_TURN_KEY_TOKEN` | none                 | Cloudflare TURN key; overrides `ICE_SERVERS`      |
 
 If the QR code shows the wrong address (VPNs and virtual adapters can confuse auto-detection),
-set `HOST_IP`. Devices on different networks need a TURN server in `ICE_SERVERS`.
+set `HOST_IP`. Devices on different networks need a TURN server (see above).

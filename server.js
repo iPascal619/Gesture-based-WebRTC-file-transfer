@@ -24,7 +24,12 @@ const LAN_IP = HOSTED ? null : process.env.HOST_IP || findLanIp();
 const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
 const LAN_ORIGIN = `https://${LAN_IP}:${HTTPS_PORT}`;
 const HOST_RE = /^[A-Za-z0-9.-]+(:\d+)?$/;
-const ICE_SERVERS = parseIceServers(process.env.ICE_SERVERS);
+const DEFAULT_ICE_SERVERS = [{ urls: 'stun:stun.l.google.com:19302' }];
+const CF_TURN_KEY_ID = process.env.CF_TURN_KEY_ID || '';
+const CF_TURN_KEY_TOKEN = process.env.CF_TURN_KEY_TOKEN || '';
+const CF_TURN_TTL_S = 24 * 60 * 60;
+const CF_TURN_REFRESH_MS = 12 * 60 * 60 * 1000;
+let iceServers = parseIceServers(process.env.ICE_SERVERS);
 
 function findLanIp() {
   const candidates = [];
@@ -45,16 +50,67 @@ function findLanIp() {
   return candidates[0]?.address || 'localhost';
 }
 
+// Accepts strict JSON or the JavaScript snippet TURN providers show, e.g.
+// `iceServers: [{ urls: "turn:...", username: '...', credential: "..." },]`.
 function parseIceServers(raw) {
-  if (raw) {
+  if (!raw || !raw.trim()) return DEFAULT_ICE_SERVERS;
+  let text = raw
+    .trim()
+    .replace(/^(?:const|let|var)\s+\w+\s*=\s*/, '')
+    .replace(/^iceServers\s*[:=]\s*/, '')
+    .replace(/[;,\s]+$/, '');
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    text = text
+      .replace(/'([^'\\]*)'/g, (_, s) => JSON.stringify(s))
+      .replace(/([{,]\s*)([A-Za-z_]\w*)\s*:/g, '$1"$2":')
+      .replace(/,\s*([\]}])/g, '$1');
     try {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
+      parsed = JSON.parse(text);
     } catch {
-      console.warn('ICE_SERVERS is not valid JSON; using the default STUN server.');
+      console.warn('ICE_SERVERS could not be read; using the default STUN server.');
+      return DEFAULT_ICE_SERVERS;
     }
   }
-  return [{ urls: 'stun:stun.l.google.com:19302' }];
+  if (parsed && !Array.isArray(parsed)) parsed = parsed.iceServers ?? [parsed];
+  const valid = (Array.isArray(parsed) ? parsed : []).filter((s) => {
+    const urls = [].concat(s?.urls ?? s?.url ?? []);
+    return urls.length > 0 && urls.every((u) => typeof u === 'string' && /^(stun|turns?):/.test(u));
+  });
+  if (!valid.length) {
+    console.warn('ICE_SERVERS has no stun:/turn: entries; using the default STUN server.');
+    return DEFAULT_ICE_SERVERS;
+  }
+  return valid;
+}
+
+function describeIceServers(list) {
+  const urls = list.flatMap((s) => [].concat(s.urls ?? s.url ?? []));
+  const turn = urls.filter((u) => /^turns?:/.test(u)).length;
+  return `${urls.length - turn} STUN and ${turn} TURN address${turn === 1 ? '' : 'es'}`;
+}
+
+// Cloudflare issues short-lived TURN credentials; the key token never leaves this server.
+async function refreshCloudflareTurn() {
+  try {
+    const res = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(CF_TURN_KEY_ID)}/credentials/generate-ice-servers`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${CF_TURN_KEY_TOKEN}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ ttl: CF_TURN_TTL_S }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (!res.ok) throw new Error(`Cloudflare answered ${res.status}${res.status === 401 || res.status === 403 || res.status === 404 ? ' (check CF_TURN_KEY_ID and CF_TURN_KEY_TOKEN)' : ''}`);
+    const body = await res.json();
+    const list = [].concat(body.iceServers ?? []);
+    if (!list.length) throw new Error('Cloudflare returned no ICE servers');
+    iceServers = list;
+    console.log(`Cloudflare TURN credentials refreshed: ${describeIceServers(iceServers)}.`);
+  } catch (err) {
+    console.warn(`Could not get Cloudflare TURN credentials: ${err.message}. Retrying in 5 minutes.`);
+    setTimeout(refreshCloudflareTurn, 5 * 60_000).unref();
+  }
 }
 
 async function loadCertificate() {
@@ -262,7 +318,7 @@ async function onHello(ws, msg) {
     url,
     qr,
     joinBase: `${ws.origin}/s`,
-    iceServers: ICE_SERVERS,
+    iceServers,
     members: others.map(describe),
   });
 
@@ -332,6 +388,13 @@ setInterval(() => {
     }
   }
 }, 20_000).unref();
+
+if (CF_TURN_KEY_ID && CF_TURN_KEY_TOKEN) {
+  refreshCloudflareTurn();
+  setInterval(refreshCloudflareTurn, CF_TURN_REFRESH_MS).unref();
+} else {
+  console.log(`ICE servers: ${describeIceServers(iceServers)}.`);
+}
 
 httpServer.listen(HTTP_PORT, '0.0.0.0', () => {
   if (HOSTED) {
