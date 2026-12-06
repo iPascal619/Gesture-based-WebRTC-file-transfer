@@ -11,9 +11,10 @@
 //   outgoing   an outgoing transfer changed (progress, state)
 //   delivered  the other device confirmed it has the item transfer
 
-import { signalingSocket, deviceName, deviceKind, fileKind, uid } from '/common.js';
+import { signalingSocket, deviceName, deviceKind, fileKind, uid, cleanName } from '/common.js';
 
 const ROOM_KEY = 'toss-room';
+const NAME_KEY = 'toss-name';
 const ID_KEY = 'toss-id';
 const CODE_RE = /^[A-Z2-9]{4}$/;
 const MAX_FILE_BYTES = 4 * 1024 ** 3;
@@ -27,12 +28,28 @@ const LOW_WATER = 1024 * 1024; // resume below this
 //   receiver replies {"t":"ack", id} once it has the whole thing.
 // A note is plain text sent the same way, with note: true.
 
+function readStored(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStored(key, value) {
+  try {
+    if (value == null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {}
+}
+
 export class Session extends EventTarget {
   constructor() {
     super();
     const id = sessionStorage.getItem(ID_KEY) || uid();
     sessionStorage.setItem(ID_KEY, id);
-    this.me = { id, name: deviceName(), kind: deviceKind() };
+    this.defaultName = deviceName();
+    this.me = { id, name: cleanName(readStored(NAME_KEY)) || this.defaultName, kind: deviceKind() };
 
     this.code = null;
     this.url = '';
@@ -106,6 +123,16 @@ export class Session extends EventTarget {
     });
   }
 
+  /** An empty name goes back to the device type ("iPhone", "Windows PC"). */
+  setName(name) {
+    const clean = cleanName(name) || this.defaultName;
+    if (clean === this.me.name) return;
+    this.me.name = clean;
+    writeStored(NAME_KEY, clean === this.defaultName ? null : clean);
+    this.signaling?.send({ type: 'rename', name: clean });
+    this.emit('peers');
+  }
+
   hello() {
     const { code, create } = this.pending;
     const hasLinks = [...this.peers.values()].filter((p) => p.isOpen()).map((p) => p.id);
@@ -144,6 +171,14 @@ export class Session extends EventTarget {
           if (this.isOfferer(p.id)) this.connect(p);
         }
         this.emit('peers');
+        break;
+      }
+      case 'member-renamed': {
+        const p = this.peers.get(m.id);
+        if (p && typeof m.name === 'string') {
+          p.name = m.name;
+          this.emit('peers');
+        }
         break;
       }
       case 'member-left': {

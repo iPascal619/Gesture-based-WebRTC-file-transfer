@@ -28,6 +28,15 @@ export function deviceKind() {
   return 'computer';
 }
 
+export const MAX_NAME_LENGTH = 40;
+
+export function cleanName(name) {
+  return String(name ?? '')
+    .replace(/[\u0000-\u001f]/g, '')
+    .trim()
+    .slice(0, MAX_NAME_LENGTH);
+}
+
 export function deviceName() {
   const ua = navigator.userAgent;
   if (/iPhone/.test(ua)) return 'iPhone';

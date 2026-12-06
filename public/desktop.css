@@ -97,6 +97,18 @@ body {
   color: var(--label-2);
 }
 
+.me-rename,
+.side-item.me:hover .me-tag,
+.side-item.me:focus-visible .me-tag {
+  display: none;
+}
+
+.side-item.me:hover .me-rename,
+.side-item.me:focus-visible .me-rename {
+  display: inline;
+  color: var(--blue);
+}
+
 .side-item.failed .side-detail {
   color: var(--red);
 }
@@ -813,7 +825,19 @@ body {
   outline: none;
 }
 
+.sheet .text-field {
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 0.5px solid var(--separator-opaque);
+  background: var(--bg);
+  font-size: 13px;
+  outline: none;
+}
+
 .sheet textarea:focus,
+.sheet .text-field:focus,
 .code-input input:focus {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 45%, transparent);
 }

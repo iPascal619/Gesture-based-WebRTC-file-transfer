@@ -265,6 +265,9 @@ async function handleMessage(ws, msg) {
     send(room.members.get(msg.to), { type: 'signal', from: ws.id, data: msg.data });
   } else if (msg.type === 'relink') {
     send(room.members.get(msg.to), { type: 'relink', from: ws.id });
+  } else if (msg.type === 'rename') {
+    ws.name = cleanName(msg.name, ws.name);
+    for (const m of room.members.values()) if (m !== ws) send(m, { type: 'member-renamed', id: ws.id, name: ws.name });
   }
   return undefined;
 }

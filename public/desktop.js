@@ -1,4 +1,4 @@
-import { $, h, icon, formatBytes, timeFormat, deviceIcon, kindLabel } from '/common.js';
+import { $, h, icon, formatBytes, timeFormat, deviceIcon, kindLabel, MAX_NAME_LENGTH } from '/common.js';
 import { Session } from '/core.js';
 import * as pv from '/preview.js';
 
@@ -39,8 +39,15 @@ let autoOpen = localStorage.getItem('toss-auto-open') !== 'false';
 
 function renderDevices() {
   const rows = [];
-  const me = h(`<li class="side-item me"><span class="side-icon">${icon(deviceIcon(session.me.kind))}</span><span class="side-label"></span><span class="side-detail">This Device</span></li>`);
+  const me = h(`
+    <li>
+      <button class="side-item side-action me" type="button" title="Rename this device">
+        <span class="side-icon">${icon(deviceIcon(session.me.kind))}</span><span class="side-label"></span>
+        <span class="side-detail"><span class="me-tag">This Device</span><span class="me-rename">Rename…</span></span>
+      </button>
+    </li>`);
   me.querySelector('.side-label').textContent = session.me.name;
+  me.querySelector('button').addEventListener('click', openRenameSheet);
   rows.push(me);
 
   const labels = { connected: 'Connected', connecting: 'Connecting…', failed: 'Unavailable' };
@@ -448,6 +455,34 @@ function wireCodeInputs(inputs, submit) {
   });
 }
 
+function openRenameSheet() {
+  const body = h(`
+    <div class="sheet-body">
+      <h2>Device Name</h2>
+      <p>Other devices in the room see this name.</p>
+      <form autocomplete="off">
+        <input class="text-field" spellcheck="false" aria-label="Device name" />
+      </form>
+    </div>`);
+  const input = body.querySelector('input');
+  input.maxLength = MAX_NAME_LENGTH;
+  input.placeholder = session.defaultName;
+  input.value = session.me.name;
+  const save = () => {
+    session.setName(input.value);
+    close();
+  };
+  body.querySelector('form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    save();
+  });
+  const close = openSheet(body, [
+    { label: 'Cancel', cancel: true, run: () => close() },
+    { label: 'Save', primary: true, run: save },
+  ]);
+  setTimeout(() => input.select(), 50);
+}
+
 function openNoteSheet() {
   if (!targetIds().length) return;
   const body = h(`
@@ -644,6 +679,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (sheet || e.target.closest?.('input, textarea, select')) return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if ((e.key === ' ' || e.key === 'Enter') && e.target.closest?.('button')) return;
 
   if (viewer) {
     if (e.key === 'ArrowLeft') stepViewer(-1);

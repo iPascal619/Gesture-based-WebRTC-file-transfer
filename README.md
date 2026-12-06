@@ -27,6 +27,10 @@ find each other, and nothing else. Every device, including the computer itself, 
 Any number of devices can be in a room, and any device can send to any other: phone to phone,
 phone to computer, or computer to phone. Pick a device, or **All Devices**, under **To**.
 
+Devices start out named by type ("iPhone", "Windows PC"). To tell two of the same kind apart,
+rename one: on a phone, tap **Rename** on the *Add a Device* card; on a computer, click this
+device in the sidebar. The name is saved on that device, and the room sees the change straight away.
+
 - **Phone**: tap **Files** (or **Note**), then swipe the card up or flick the phone. Received
   items are under **Received**. Tap one to preview it, then save, copy, open or share it.
 - **Computer**: click **Send Files…**, drop files anywhere on the window, or paste files or text.
