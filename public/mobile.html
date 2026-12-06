@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Toss" />
+    <title>Toss</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/base.css" />
+    <link rel="stylesheet" href="/mobile.css" />
+  </head>
+  <body>
+    <div class="app" id="app">
+      <header class="nav">
+        <div class="nav-row">
+          <button class="nav-status" id="status" type="button">
+            <span class="dot" id="statusDot"></span>
+            <span id="statusText">Connecting…</span>
+          </button>
+          <button class="nav-btn" id="addDeviceBtn" type="button" aria-label="Add Device">
+            <svg class="i"><use href="/icons.svg#i-qr" /></svg>
+          </button>
+        </div>
+        <h1 class="large-title">Toss</h1>
+        <div class="segmented" role="tablist">
+          <button role="tab" type="button" aria-selected="true" data-tab="send">Send</button>
+          <button role="tab" type="button" aria-selected="false" data-tab="received">
+            Received <span class="badge" id="badge" hidden></span>
+          </button>
+        </div>
+      </header>
+
+      <main class="main">
+        <section class="tab send-tab" id="sendTab">
+          <div class="pair-inline" id="pairInline" hidden></div>
+
+          <div class="send-ui" id="sendUi">
+            <div class="list to-list">
+              <label class="row to-row">
+                <span class="row-text">To</span>
+                <select id="targetSelect" aria-label="Send to"></select>
+                <svg class="i"><use href="/icons.svg#i-chevron-updown" /></svg>
+              </label>
+            </div>
+
+            <div class="deck" id="deck">
+              <div class="deck-empty" id="deckEmpty">
+                <svg class="i"><use href="/icons.svg#i-photos" /></svg>
+                <h2>Nothing to Send</h2>
+                <p>Choose photos, videos or files, or write a note. Then swipe each one up, or flick your phone.</p>
+                <button class="btn btn-filled big" id="chooseBtn" type="button">Choose Files</button>
+              </div>
+            </div>
+
+            <p class="hint" id="hint" hidden>Swipe up to send</p>
+          </div>
+        </section>
+
+        <section class="tab received-tab" id="receivedTab" hidden>
+          <div class="received-empty" id="receivedEmpty">
+            <svg class="i"><use href="/icons.svg#i-tray" /></svg>
+            <h2>No Items</h2>
+            <p>Anything sent to this phone appears here.</p>
+          </div>
+          <div id="receivedWrap" hidden>
+            <h2 class="list-header" id="receivedHeader">Received</h2>
+            <ul class="list" id="receivedList"></ul>
+            <p class="list-footer">Items stay here until you close this page.</p>
+          </div>
+        </section>
+      </main>
+
+      <footer class="toolbar" id="toolbar">
+        <button class="tb-btn" id="addBtn" type="button">
+          <svg class="i"><use href="/icons.svg#i-plus" /></svg>
+          <span>Files</span>
+        </button>
+        <button class="tb-btn" id="noteBtn" type="button">
+          <svg class="i"><use href="/icons.svg#i-note" /></svg>
+          <span>Note</span>
+        </button>
+        <span class="tb-spacer"></span>
+        <button class="tb-flick" id="flickBtn" type="button" role="switch" aria-checked="false">
+          <span class="tb-flick-text">
+            <span class="tb-flick-title">Flick to Send</span>
+            <span class="tb-flick-sub" id="flickText">Checking…</span>
+          </span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+      </footer>
+
+      <div class="banner-host" id="bannerHost" aria-live="polite"></div>
+      <input type="file" id="fileInput" multiple hidden />
+    </div>
+
+    <script src="/mobile.js" type="module"></script>
+  </body>
+</html>
