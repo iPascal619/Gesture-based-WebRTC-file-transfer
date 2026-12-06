@@ -36,6 +36,27 @@ phone to computer, or computer to phone. Pick a device, or **All Devices**, unde
 On Windows, allow Node through the firewall on **private networks** when asked. Otherwise other
 devices can't reach the server.
 
+## Put it online
+
+Toss needs a server that stays running and holds WebSocket connections open, so it can't run on
+serverless hosts like Vercel or Netlify. Use a host that runs a normal Node process instead, such
+as [Render](https://render.com), [Railway](https://railway.com) or [Fly.io](https://fly.io).
+
+On Render: **New → Blueprint**, pick this repository, and it reads `render.yaml`. Or create a
+**Web Service** by hand with build command `npm ci` and start command `npm start`.
+
+On a host, the server runs in *hosted mode*. It's detected automatically on Render, Railway, Fly.io
+and Cloud Run, or you can set `HOSTED=1`. In hosted mode:
+
+- the host provides HTTPS, so there is no certificate warning, and plain HTTP redirects to HTTPS
+- QR codes and links use the site's own address
+- only `PORT` is used
+
+Devices on the same Wi‑Fi usually connect directly. Devices on different networks, such as a phone
+on mobile data, often need a TURN server to relay the connection. Add one to `ICE_SERVERS`; managed
+TURN services such as Metered or Twilio provide the JSON. Free hosting plans may also put the server
+to sleep when idle, so the first visit after a while takes longer to load.
+
 ## Layouts
 
 Phones get an iOS-style page (`mobile.html`). Computers and tablets get a macOS-style page
@@ -91,6 +112,7 @@ secure.
 | `HTTPS_PORT`   | `3443`                                | HTTPS port (every other device)                      |
 | `HOST_IP`      | auto-detected                         | LAN address to put in the QR code                    |
 | `PUBLIC_URL`   | none                                  | Public HTTPS origin (e.g. a tunnel) for the QR code  |
+| `HOSTED`       | auto-detected                         | Set to `1` to run behind a host's HTTPS proxy        |
 | `ICE_SERVERS`  | `[{"urls":"stun:stun.l.google.com:19302"}]` | JSON list of STUN/TURN servers                 |
 
 If the QR code shows the wrong address (VPNs and virtual adapters can confuse auto-detection),
