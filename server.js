@@ -13,11 +13,17 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const CERT_DIR = path.join(__dirname, '.cert');
 
+// On a hosting platform the platform terminates HTTPS and forwards plain HTTP to PORT,
+// so there is no self-signed certificate and links use the site's public address.
+const HOSTED = Boolean(
+  process.env.HOSTED || process.env.RENDER || process.env.RAILWAY_ENVIRONMENT || process.env.FLY_APP_NAME || process.env.K_SERVICE,
+);
 const HTTP_PORT = Number(process.env.PORT || 3000);
 const HTTPS_PORT = Number(process.env.HTTPS_PORT || 3443);
-const LAN_IP = process.env.HOST_IP || findLanIp();
+const LAN_IP = HOSTED ? null : process.env.HOST_IP || findLanIp();
 const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
-const PHONE_ORIGIN = PUBLIC_URL || `https://${LAN_IP}:${HTTPS_PORT}`;
+const LAN_ORIGIN = `https://${LAN_IP}:${HTTPS_PORT}`;
+const HOST_RE = /^[A-Za-z0-9.-]+(:\d+)?$/;
 const ICE_SERVERS = parseIceServers(process.env.ICE_SERVERS);
 
 function findLanIp() {
@@ -115,7 +121,22 @@ function pickLayout(req) {
   return /iPhone|iPod|Android.*Mobile|Mobi/i.test(ua) ? '/mobile.html' : '/desktop.html';
 }
 
+function originFor(req) {
+  if (PUBLIC_URL) return PUBLIC_URL;
+  if (!HOSTED) return LAN_ORIGIN;
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+  return HOST_RE.test(host) ? `https://${host}` : '';
+}
+
 function serveStatic(req, res) {
+  if (HOSTED && req.headers['x-forwarded-proto'] === 'http') {
+    const origin = originFor(req);
+    if (origin) {
+      res.writeHead(301, { location: origin + req.url }).end();
+      return;
+    }
+  }
+
   let pathname;
   try {
     pathname = decodeURIComponent(new URL(req.url, 'http://local').pathname);
@@ -226,7 +247,7 @@ async function onHello(ws, msg) {
   const others = [...room.members.values()].filter((m) => m !== ws && m.id !== id);
   room.members.set(id, ws);
 
-  const url = `${PHONE_ORIGIN}/s/${code}`;
+  const url = `${ws.origin}/s/${code}`;
   const qr = await QRCode.toString(url, {
     type: 'svg',
     margin: 0,
@@ -240,7 +261,7 @@ async function onHello(ws, msg) {
     created,
     url,
     qr,
-    joinBase: `${PHONE_ORIGIN}/s`,
+    joinBase: `${ws.origin}/s`,
     iceServers: ICE_SERVERS,
     members: others.map(describe),
   });
@@ -266,7 +287,8 @@ function onClose(ws) {
 
 function attachSignaling(server) {
   const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 64 * 1024 });
-  wss.on('connection', (ws) => {
+  wss.on('connection', (ws, req) => {
+    ws.origin = originFor(req);
     ws.isAlive = true;
     ws.on('pong', () => {
       ws.isAlive = true;
@@ -288,10 +310,14 @@ function attachSignaling(server) {
   return wss;
 }
 
-const { key, cert } = await loadCertificate();
 const httpServer = http.createServer(serveStatic);
-const httpsServer = https.createServer({ key, cert }, serveStatic);
-const servers = [attachSignaling(httpServer), attachSignaling(httpsServer)];
+const servers = [attachSignaling(httpServer)];
+let httpsServer = null;
+if (!HOSTED) {
+  const { key, cert } = await loadCertificate();
+  httpsServer = https.createServer({ key, cert }, serveStatic);
+  servers.push(attachSignaling(httpsServer));
+}
 
 // Drop sockets that stopped answering pings (phones that went to sleep, etc.).
 setInterval(() => {
@@ -308,10 +334,14 @@ setInterval(() => {
 }, 20_000).unref();
 
 httpServer.listen(HTTP_PORT, '0.0.0.0', () => {
+  if (HOSTED) {
+    console.log(`Toss is running on port ${HTTP_PORT}${PUBLIC_URL ? ` (${PUBLIC_URL})` : ''}.`);
+    return;
+  }
   httpsServer.listen(HTTPS_PORT, '0.0.0.0', () => {
     console.log('\n  Toss is running.\n');
     console.log(`  On this computer, open:  http://localhost:${HTTP_PORT}`);
-    console.log(`  Other devices open:      ${PHONE_ORIGIN}  (or scan the QR code)\n`);
+    console.log(`  Other devices open:      ${PUBLIC_URL || LAN_ORIGIN}  (or scan the QR code)\n`);
     if (!PUBLIC_URL) {
       console.log('  Other devices warn about a self-signed certificate the first time. That is expected:');
       console.log("  it is this computer's own certificate. HTTPS is what lets phones use their motion sensor.\n");
