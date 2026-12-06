@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1c1c1e" media="(prefers-color-scheme: dark)" />
+    <title>Toss</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/base.css" />
+    <link rel="stylesheet" href="/desktop.css" />
+  </head>
+  <body>
+    <div class="window">
+      <aside class="sidebar">
+        <div class="sidebar-head">
+          <span class="app-icon"><svg class="i"><use href="/icons.svg#i-arrow-up" /></svg></span>
+          <span class="app-name">Toss</span>
+        </div>
+
+        <nav class="sidebar-scroll" aria-label="Devices">
+          <h2 class="side-header">Devices</h2>
+          <ul class="side-list" id="deviceList"></ul>
+          <button class="side-item side-action" id="addDeviceBtn" type="button">
+            <span class="side-icon"><svg class="i"><use href="/icons.svg#i-plus" /></svg></span>
+            <span class="side-label">Add Device…</span>
+          </button>
+
+          <h2 class="side-header">Room</h2>
+          <div class="room">
+            <span class="room-code" id="roomCode">····</span>
+            <button class="link-btn" id="copyLinkBtn" type="button">Copy Link</button>
+          </div>
+          <button class="side-item side-action subtle" id="joinBtn" type="button">
+            <span class="side-icon"><svg class="i"><use href="/icons.svg#i-keyboard" /></svg></span>
+            <span class="side-label">Join with Code…</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-foot">
+          <div class="sending" id="sending" hidden>
+            <div class="sending-text">
+              <span id="sendingTitle"></span>
+              <span class="sending-pct" id="sendingPct"></span>
+            </div>
+            <div class="progress"><i id="sendingBar"></i></div>
+          </div>
+          <div class="pref" id="autoOpenRow">
+            <span>Open items as they arrive</span>
+            <button class="switch" id="autoOpen" type="button" role="switch" aria-checked="true" aria-label="Open items as they arrive"></button>
+          </div>
+        </div>
+      </aside>
+
+      <main class="content">
+        <header class="toolbar">
+          <div class="toolbar-title">
+            <h1>Received</h1>
+            <span class="toolbar-sub" id="itemCount"></span>
+          </div>
+          <div class="toolbar-actions">
+            <label class="popup" id="targetPopup">
+              <span class="popup-label">To</span>
+              <select id="targetSelect" aria-label="Send to"></select>
+              <svg class="i"><use href="/icons.svg#i-chevron-updown" /></svg>
+            </label>
+            <button class="tool-btn" id="noteBtn" type="button" title="New Note">
+              <svg class="i"><use href="/icons.svg#i-note" /></svg>
+            </button>
+            <button class="btn btn-filled push" id="sendBtn" type="button">
+              <svg class="i"><use href="/icons.svg#i-send" /></svg>
+              Send Files…
+            </button>
+          </div>
+        </header>
+
+        <section class="pane pair-pane" id="pairPane" hidden></section>
+
+        <section class="pane empty-pane" id="emptyPane" hidden>
+          <div class="empty">
+            <svg class="i empty-icon"><use href="/icons.svg#i-tray" /></svg>
+            <h2>No Items</h2>
+            <p>Swipe or flick something from your phone and it appears here.<br />To send from this computer, drop files anywhere in this window.</p>
+          </div>
+        </section>
+
+        <section class="pane grid-pane" id="gridPane" hidden>
+          <div class="grid" id="grid" role="listbox" aria-label="Received items" tabindex="0"></div>
+        </section>
+      </main>
+    </div>
+
+    <div class="drop" id="drop" hidden>
+      <div class="drop-target">
+        <svg class="i"><use href="/icons.svg#i-send" /></svg>
+        <span id="dropText">Drop to send</span>
+      </div>
+    </div>
+
+    <div class="banners" id="banners" aria-live="polite"></div>
+    <input type="file" id="fileInput" multiple hidden />
+
+    <script src="/desktop.js" type="module"></script>
+  </body>
+</html>
