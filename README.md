@@ -40,10 +40,17 @@ devices can't reach the server.
 
 Toss needs a server that stays running and holds WebSocket connections open, so it can't run on
 serverless hosts like Vercel or Netlify. Use a host that runs a normal Node process instead, such
-as [Render](https://render.com), [Railway](https://railway.com) or [Fly.io](https://fly.io).
+as [Railway](https://railway.com), [Render](https://render.com) or [Fly.io](https://fly.io).
 
-On Render: **New → Blueprint**, pick this repository, and it reads `render.yaml`. Or create a
-**Web Service** by hand with build command `npm ci` and start command `npm start`.
+On Railway:
+
+1. **New Project → Deploy from GitHub repo**, and pick this repository. Railway detects Node and
+   runs `npm ci`, then `npm start`.
+2. In the service, open **Settings → Networking → Generate Domain** to get a public
+   `*.up.railway.app` address.
+3. Open that address on a computer and scan the QR code with your phone.
+
+Set any of the variables under [Configuration](#configuration) in the service's **Variables** tab.
 
 On a host, the server runs in *hosted mode*. It's detected automatically on Render, Railway, Fly.io
 and Cloud Run, or you can set `HOSTED=1`. In hosted mode:
